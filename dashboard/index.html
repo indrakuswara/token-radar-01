@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Token Radar: pre-token protocols ranked by implied value</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<a class="skip" href="#board">Skip to the board</a>
+<header class="hero">
+  <p class="eyebrow">Token Radar &middot; model radar-2 &middot; snapshot 2026-11-14</p>
+  <h1>Which protocol launches the next token worth owning?</h1>
+  <p class="lede">Every protocol below records no token. The radar ranks them by an implied
+  value computed from the snapshot's own figures &mdash; TVL, seven-day growth,
+  age with no token, and how many chains it runs on &mdash; and gives each one a
+  farm plan with a cost and a time. Nothing here is a prediction that a token
+  will launch, or when. It is a ranking of what a launch would be worth if the
+  protocol's record stayed as it is.</p>
+  <dl class="stats" id="stats"></dl>
+</header>
+<main id="board" tabindex="-1">
+  <section class="model" aria-label="How the value is computed">
+    <h2>How the implied value is computed</h2>
+    <p><code>implied = TVL &times; category multiple &times; growth &times; maturity &times; breadth</code></p>
+    <ul>
+      <li><strong>Category multiple</strong> &mdash; the median market-cap / TVL of the live-token protocols in the same category, measured from this snapshot, blended with the snapshot-wide median and clamped to 0.05&ndash;0.80. No name is ever special-cased.</li>
+      <li><strong>Growth</strong> &mdash; the 7-day TVL change, clamped to &minus;50%&hellip;+100%, weighted 0.6.</li>
+      <li><strong>Maturity</strong> &mdash; 0.70 for a new protocol, rising to 1.00 after three years tracked with no token.</li>
+      <li><strong>Breadth</strong> &mdash; +2% per extra chain, up to +10%.</li>
+    </ul>
+    <p class="note">Eligibility is the watchlist's own rule, applied to the whole snapshot:
+    no token recorded, not an exchange, bridge, liquid-staking or restaking
+    product, not a versioned pool, not wrapped or staked. The watchlist's 40
+    protocols are the floor; the board carries 158 more that pass the same
+    rule below and above it &mdash; including the largest genuine candidates
+    the floor leaves out.</p>
+  </section>
+  <nav class="tabs" aria-label="Views">
+    <button type="button" data-tab="board" class="active">Board</button>
+    <button type="button" data-tab="live">Live tokens, for comparison</button>
+    <button type="button" data-tab="sandbox">Model sandbox</button>
+  </nav>
+  <section id="view-board" class="view">
+    <form class="filters" id="filters">
+      <label>Search <input type="search" id="q" placeholder="Protocol name or slug" autocomplete="off"></label>
+      <label>Category <select id="category"><option value="all">All categories</option></select></label>
+      <label>Chain <select id="chain"><option value="all">All chains</option></select></label>
+      <label class="check"><input type="checkbox" id="watchlist-only"> Watchlist only</label>
+    </form>
+    <p class="count" id="count"></p>
+    <div class="table-wrap">
+      <table id="table">
+        <thead>
+          <tr>
+            <th data-sort="rank">Rank</th>
+            <th data-sort="name">Protocol</th>
+            <th data-sort="category">Category</th>
+            <th data-sort="chains">Chains</th>
+            <th data-sort="tvl_usd">TVL</th>
+            <th data-sort="change_7d">7d</th>
+            <th data-sort="age_days">Age</th>
+            <th data-sort="implied_value_usd">Implied value</th>
+          </tr>
+        </thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+    <p class="hint">Click a row for its detail view: the model's arithmetic and its farm plan.</p>
+    <section id="detail" class="detail" aria-live="polite"></section>
+  </section>
+  <section id="view-live" class="view" hidden>
+    <h2>Live tokens, for comparison</h2>
+    <p>These protocols already have a token that trades, so the board never ranks
+    them. Their market cap is the market's own value, and the ratio of market
+    cap to TVL is where the board's category multiples come from. A pre-token
+    protocol is priced the way the market already prices its neighbours.</p>
+    <div class="table-wrap">
+      <table id="live-table">
+        <thead><tr><th>Protocol</th><th>Category</th><th>TVL</th><th>Market cap</th><th>Mcap / TVL</th></tr></thead>
+        <tbody id="live-rows"></tbody>
+      </table>
+    </div>
+  </section>
+  <section id="view-sandbox" class="view" hidden>
+    <h2>Model sandbox</h2>
+    <p>Move a constant and the top ten recompute from the same formula the board
+    uses. The board itself is built with the constants in the model box above;
+    this sandbox only shows that the ranking follows the arithmetic, not a
+    hand-written list.</p>
+    <form class="sandbox-controls" id="sandbox-controls">
+      <label>Global multiple <input type="range" id="sb-multiple" min="0.05" max="0.8" step="0.01" value="0.205"> <output id="sb-multiple-out">0.205</output></label>
+      <label>Growth weight <input type="range" id="sb-growth" min="0" max="1" step="0.05" value="0.6"> <output id="sb-growth-out">0.6</output></label>
+      <label>Maturity floor <input type="range" id="sb-maturity" min="0.5" max="0.9" step="0.05" value="0.7"> <output id="sb-maturity-out">0.7</output></label>
+    </form>
+    <ol id="sandbox-top" class="sandbox-top"></ol>
+  </section>
+  <footer>
+    <p>Source: DefiLlama protocols snapshot, fetched 2026-11-14. A protocol is
+    described as recording no token, never as having none: its DefiLlama record
+    may simply not carry one. Farm plans are generic steps derived from a
+    protocol's category, chains, TVL and age; they are not investment advice,
+    and no step asks you to pay to claim anything.</p>
+  </footer>
+</main>
+<script src="../data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
