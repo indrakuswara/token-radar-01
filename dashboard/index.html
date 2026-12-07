@@ -9,7 +9,7 @@
 <body>
 <a class="skip" href="#board">Skip to the board</a>
 <header class="hero">
-  <p class="eyebrow">Token Radar &middot; model radar-2 &middot; snapshot 2026-11-14</p>
+  <p class="eyebrow">Token Radar &middot; model radar-3 &middot; snapshot 2026-11-14</p>
   <h1>Which protocol launches the next token worth owning?</h1>
   <p class="lede">Every protocol below records no token. The radar ranks them by an implied
   value computed from the snapshot's own figures &mdash; TVL, seven-day growth,
@@ -18,6 +18,17 @@
   will launch, or when. It is a ranking of what a launch would be worth if the
   protocol's record stayed as it is.</p>
   <dl class="stats" id="stats"></dl>
+  <section class="top-ten" aria-label="Top ten by implied value">
+    <h2>Top ten at a glance</h2>
+    <p class="top-ten-total" id="top-ten-total"></p>
+    <ol id="top-ten" class="top-ten-list"></ol>
+  </section>
+  <section class="leaders" aria-label="Leading categories by implied value">
+    <h2>Where the value sits</h2>
+    <p>The five categories with the most implied value on the board, so a
+    reader can see which kind of protocol the market would price richest.</p>
+    <ol id="leaders" class="leaders-list"></ol>
+  </section>
 </header>
 <main id="board" tabindex="-1">
   <section class="model" aria-label="How the value is computed">
@@ -34,7 +45,9 @@
     product, not a versioned pool, not wrapped or staked. The watchlist's 40
     protocols are the floor; the board carries 158 more that pass the same
     rule below and above it &mdash; including the largest genuine candidates
-    the floor leaves out.</p>
+    the floor leaves out. Radar-3 adds two things: a top-ten strip and the
+    leading categories up top, and a farm summary in every detail view
+    (capital, first-month gas and hold) before the seven steps.</p>
   </section>
   <nav class="tabs" aria-label="Views">
     <button type="button" data-tab="board" class="active">Board</button>

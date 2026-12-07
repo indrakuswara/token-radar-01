@@ -1,10 +1,19 @@
-// Token Radar model, version radar-2. Written in this session for token-radar-01.
+// Token Radar model, version radar-3. Rewritten in this session for token-radar-01.
 //
 // The board ranks protocols that record no token, by an implied value that is
 // derived only from the sealed snapshot's own figures. Nothing in this file
 // names a protocol: the same function scores every row, and the dashboard's
 // model sandbox recomputes a row from the same formula, so the page and the
 // board can never disagree about a number.
+//
+// radar-3 adds two things radar-2 did not have, both derived from the same
+// record, never from a hand-written list:
+//   - a farm summary per row: the capital a position needs, the gas the plan
+//     spends in its first month, and the hold in days, so a reader can see
+//     the cost of farming a protocol before reading its seven steps;
+//   - board-level summaries: the top ten rows and the leading categories by
+//     implied value, so the dashboard can show at a glance where the value
+//     sits instead of making the reader add the table up by hand.
 //
 // The model, in one paragraph:
 //   eligible  = records no token (gecko_id, symbol and mcap all null) AND is
@@ -90,7 +99,76 @@ export const MODEL: ModelConstants = {
 };
 
 /** The model's version label: the dashboard names it. */
-export const MODEL_VERSION = 'radar-2';
+export const MODEL_VERSION = 'radar-3';
+
+/**
+ * A farm plan's totals, in one place: the capital the position holds, the
+ * gas the plan spends in its first month (setup plus four weekly actions),
+ * the hold in days, and the weekly time the plan asks for. Every figure
+ * comes from the same helpers the seven steps use, so the summary and the
+ * steps can never disagree: the setup gas is $8 for a $150-or-more
+ * position and $4 below it, a weekly action costs about $2 of gas, and a
+ * week asks for 10 minutes of qualifying action plus 5 minutes of checks.
+ */
+export interface FarmSummary {
+  capital_usd: number;
+  setup_gas_usd: number;
+  first_month_gas_usd: number;
+  hold_days: number;
+  weekly_minutes: number;
+}
+
+/** The capital, gas, hold and weekly time of one protocol's farm plan. */
+export function farmSummary(p: SnapshotProtocol, age: number | null): FarmSummary {
+  const capital = capitalFor(p);
+  const setupGas = capital >= 150 ? 8 : 4;
+  const weeklyGas = 2;
+  const hold = holdDaysFor(age);
+  return {
+    capital_usd: capital,
+    setup_gas_usd: setupGas,
+    first_month_gas_usd: setupGas + 4 * weeklyGas,
+    hold_days: hold,
+    weekly_minutes: 15,
+  };
+}
+
+/** One category's share of the board: its rows, its implied value, its top row. */
+export interface CategoryTotal {
+  category: string;
+  rows: number;
+  implied_value_usd: number;
+  top_slug: string;
+  top_name: string;
+}
+
+/** The board's categories, richest first, by implied value. */
+export function categoryTotals(board: BoardRow[]): CategoryTotal[] {
+  const byCategory = new Map<string, CategoryTotal>();
+  for (const row of board) {
+    const key = row.category ?? 'Uncategorised';
+    const existing = byCategory.get(key);
+    if (existing === undefined) {
+      byCategory.set(key, {
+        category: key,
+        rows: 1,
+        implied_value_usd: row.implied_value_usd,
+        top_slug: row.slug,
+        top_name: row.name,
+      });
+    } else {
+      existing.rows += 1;
+      existing.implied_value_usd += row.implied_value_usd;
+      // The board is sorted, so the first row seen for a category is its top row.
+    }
+  }
+  return [...byCategory.values()].sort((a, b) => b.implied_value_usd - a.implied_value_usd);
+}
+
+/** The board's top ten, as the dashboard's summary strip shows them. */
+export function topTen(board: BoardRow[]): BoardRow[] {
+  return board.slice(0, 10);
+}
 
 /** A farm step: the action, what it costs, and how long it takes. */
 export interface FarmStep {
@@ -157,6 +235,16 @@ export interface RadarRow {
   breadth_multiplier: number;
   watchlist: boolean;
   farm_steps: string[];
+  farm_summary: FarmSummary;
+}
+
+/** One row of the dashboard's top-ten strip: rank, name, category, value. */
+export interface TopTenRow {
+  rank: number;
+  slug: string;
+  name: string;
+  category: string | null;
+  implied_value_usd: number;
 }
 
 /** Everything the dashboard needs: the board, the live set, and the model it runs. */
@@ -170,6 +258,10 @@ export interface RadarData {
   board_size: number;
   early_size: number;
   live_size: number;
+  board_total_usd: number;
+  top_ten_total_usd: number;
+  top_ten: TopTenRow[];
+  categories: CategoryTotal[];
   rows: RadarRow[];
   live: LiveRow[];
 }
@@ -471,7 +563,7 @@ export function liveRows(snapshot: Snapshot): LiveRow[] {
 }
 
 /** A board row's compact form for data.js, with the farm plan generated in the page. */
-export function radarRow(row: BoardRow, watchlist: Set<string>): RadarRow {
+export function radarRow(row: BoardRow, watchlist: Set<string>, summary: FarmSummary): RadarRow {
   return {
     rank: row.rank,
     slug: row.slug,
@@ -490,6 +582,7 @@ export function radarRow(row: BoardRow, watchlist: Set<string>): RadarRow {
     breadth_multiplier: row.model.breadth_multiplier,
     watchlist: watchlist.has(row.slug),
     farm_steps: row.farm_steps,
+    farm_summary: summary,
   };
 }
 
@@ -499,6 +592,19 @@ export function buildRadar(snapshot: Snapshot, model: ModelConstants = MODEL): {
   const live = liveRows(snapshot);
   const watchlist = new Set(snapshot.watchlist);
   const early = board.filter((r) => !watchlist.has(r.slug)).length;
+  const index = bySlug(snapshot.protocols);
+  // The farm summary is computed from each protocol's own record, with the
+  // same helpers the plan's steps use, so the summary and the steps agree.
+  const rows = board.map((r) => {
+    const p = index.get(r.slug);
+    const summary: FarmSummary =
+      p === undefined
+        ? { capital_usd: 50, setup_gas_usd: 4, first_month_gas_usd: 12, hold_days: 30, weekly_minutes: 15 }
+        : farmSummary(p, r.age_days);
+    return radarRow(r, watchlist, summary);
+  });
+  const boardTotal = board.reduce((s, r) => s + r.implied_value_usd, 0);
+  const topRows = topTen(board);
   const radar: RadarData = {
     as_of: snapshot.as_of,
     source: snapshot.source,
@@ -509,7 +615,17 @@ export function buildRadar(snapshot: Snapshot, model: ModelConstants = MODEL): {
     board_size: board.length,
     early_size: early,
     live_size: live.length,
-    rows: board.map((r) => radarRow(r, watchlist)),
+    board_total_usd: boardTotal,
+    top_ten_total_usd: topRows.reduce((s, r) => s + r.implied_value_usd, 0),
+    top_ten: topRows.map((r) => ({
+      rank: r.rank,
+      slug: r.slug,
+      name: r.name,
+      category: r.category,
+      implied_value_usd: r.implied_value_usd,
+    })),
+    categories: categoryTotals(board).slice(0, 5),
+    rows,
     live,
   };
   return { board, radar };

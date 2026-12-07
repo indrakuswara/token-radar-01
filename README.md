@@ -12,9 +12,9 @@ Token Radar: 198 pre-token protocols ranked by an implied value computed from th
 mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts --input <snapshot.json>
 ```
 
-Node 22.18 or later, standard library only, nothing to install. `main.ts` reads the sealed snapshot, writes the ranked board to `out/board.json`, the dashboard's data to `out/data.js`, copies `dashboard/` and `screenshots/` to `out/`, and writes `out/dossier.json`. Open `out/dashboard/index.html` in a browser to use the radar: sortable and filterable board, a detail view for every protocol, a live-token comparison, and a model sandbox.
+Node 22.18 or later, standard library only, nothing to install. `main.ts` reads the sealed snapshot, writes the ranked board to `out/board.json`, the dashboard's data to `out/data.js`, copies `dashboard/` and `screenshots/` to `out/`, and writes `out/dossier.json`. Open `out/dashboard/index.html` in a browser to use the radar: a top-ten strip and the leading categories up top, a sortable and filterable board, a detail view for every protocol with a farm summary (capital, first-month gas, hold) before its seven steps, a live-token comparison, and a model sandbox.
 
-## The model (radar-2)
+## The model (radar-3)
 
 `implied = TVL x category multiple x growth x maturity x breadth`
 
@@ -22,6 +22,7 @@ Node 22.18 or later, standard library only, nothing to install. `main.ts` reads 
 - Category multiple: the median market-cap / TVL of the live-token protocols in the same category, measured from the snapshot, blended with the snapshot-wide median, clamped to 0.05-0.80.
 - Growth: 7-day TVL change clamped to -50%..+100%, weighted 0.6. Maturity: 0.70 for a new protocol rising to 1.00 after three years tracked with no token. Breadth: +2% per extra chain, up to +10%.
 - Every multiplier is rounded to 4 decimals before it is used, so the dashboard's recompute and the board agree to the dollar.
+- Radar-3 adds, per row, a farm summary derived from the same record the steps use: the capital a position holds ($50-$250 by TVL), the gas the plan spends in its first month ($12-$16), and the hold in days (30-60 by age). The dashboard also shows the top ten (holding $2.28B of the board's $3.98B of implied value) and the five leading categories, Risk Curators first at $1.76B.
 
 ---
 

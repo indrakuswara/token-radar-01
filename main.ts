@@ -1,4 +1,9 @@
-// Token Radar entry (Node 22, standard library only), model radar-2.
+// Token Radar entry (Node 22, standard library only), model radar-3.
+//
+// radar-3 keeps radar-2's board and deterministic model, and adds the
+// farm summary per row and the top-ten / leading-category summaries the
+// dashboard shows in its hero, all computed in lib/model.ts from the
+// same snapshot record.
 //
 // The program reads the sealed snapshot from /input/snapshot.json (or
 // --input <file|dir>), scores every rankable pre-token protocol with the
@@ -88,5 +93,6 @@ writeFileSync(join(out, 'dossier.json'), buildDossier(out, { text_max_bytes: TEX
 
 process.stdout.write(
   `token radar: ${snapshot.protocols.length} protocols, ${snapshot.watchlist.length} on the watchlist, ${board.length} rows scored (${radar.early_size} early, ${radar.live_size} live set aside)\n` +
+    `token radar: board total $${radar.board_total_usd}, top ten $${radar.top_ten_total_usd}, leading category ${radar.categories[0]?.category ?? 'none'} at $${radar.categories[0]?.implied_value_usd ?? 0}\n` +
     `token radar: wrote ${join(out, 'board.json')}, ${join(out, 'data.js')}, ${join(out, 'dashboard')} (3 files), ${join(out, 'screenshots')} (${shots.length} images) and ${join(out, 'dossier.json')}\n`,
 );
